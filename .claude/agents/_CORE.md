@@ -169,9 +169,19 @@ Tier is set by the orchestrator. Individual agents do NOT change the tier.
 
 ---
 
-## 10. Managed Block Convention
+## 10. File Ownership Model
 
-Some files (PRD.md, PROJECT.md) contain human-owned content and agent-managed content. The managed block is delimited by:
+Files have three ownership types (declared in `REPO_MANIFEST.md`):
+
+| Type | Who writes | Convention |
+|---|---|---|
+| **Managed** | Agent only — complete file | Must have `Last-Generated` header as line 1 |
+| **Hybrid** | Agent writes `BEGIN_MANAGED` blocks; human writes the rest | Managed blocks only |
+| **Human** | Human only | Agents never touch |
+
+### Managed Block Convention (Hybrid files)
+
+Files with mixed ownership use delimited blocks:
 
 ```
 <!-- BEGIN_MANAGED by=<agent_id> -->
@@ -183,3 +193,19 @@ Rules:
 - Agents ONLY write inside their declared managed blocks.
 - Content outside managed blocks is human-owned and must never be modified.
 - If a managed block is missing, the agent must add it at the end of the file — never restructure the human-owned content to make room.
+
+### Last-Generated Header (Managed files)
+
+All **Managed** files must have this as their first line:
+
+```
+<!-- Last-Generated: <ISO-8601 UTC> by=<agent_id> run=<run_id> -->
+```
+
+Example:
+```
+<!-- Last-Generated: 2026-04-02T14:30:00Z by=architect run=a1b2c3d4 -->
+```
+
+The `repo_maintainer` refreshes this header after every successful run.
+Agents that rewrite a Managed file must set this header with their own agent_id and the current run_id.

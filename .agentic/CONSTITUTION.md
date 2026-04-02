@@ -74,8 +74,14 @@ Los agentes no añaden features "mientras están ahí". Si algo no está en el P
 
 ## Artículo 8: Propiedad de archivos
 
-Los archivos del repo tienen dos categorías:
-- **Human-owned**: el usuario los escribió, los agentes no los modifican sin aprobación explícita.
-- **Agent-managed**: creados y mantenidos por el sistema, delimitados por `BEGIN_MANAGED`/`END_MANAGED`.
+Los archivos del repo tienen tres categorías. La fuente de verdad es `REPO_MANIFEST.md`.
 
-El implementer NUNCA modifica un archivo human-owned sin aprobación explícita registrada en `decisions.md`.
+- **Managed**: el agente crea y reescribe el archivo completo. Contiene un header `Last-Generated` como primera línea. El humano no debe editar manualmente — los cambios serán sobrescritos en el próximo run.
+- **Hybrid**: el agente escribe solo dentro de bloques `BEGIN_MANAGED`/`END_MANAGED`. El humano puede editar libremente el contenido fuera de esos bloques. Este es el modelo de co-autoría.
+- **Human**: solo el humano modifica. Ningún agente toca este archivo bajo ninguna circunstancia.
+
+**Reglas irrevocables:**
+- El implementer NUNCA modifica un archivo Human sin aprobación explícita registrada en `decisions.md`.
+- Ningún agente escribe fuera de su bloque `BEGIN_MANAGED` en archivos Hybrid.
+- El `repo_maintainer` actualiza el header `Last-Generated` en archivos Managed al final de cada run exitoso.
+- Si un archivo no está en `REPO_MANIFEST.md`, se trata como Human hasta que el orchestrator lo registre explícitamente.

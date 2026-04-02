@@ -1,0 +1,117 @@
+name: UI Governance Check
+
+# Runs on PRs that touch UI files.
+# Fails on hard violations (hardcoded colors, spacing outside design-system/).
+# Produces a report as job summary.
+
+on:
+  pull_request:
+    paths:
+      - '**/*.tsx'
+      - '**/*.jsx'
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.vue'
+      - '**/*.svelte'
+
+jobs:
+  ui-governance:
+    name: UI Token Governance
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check hardcoded color values (HARD VIOLATION)
+        id: check-colors
+        run: |
+          echo "## UI Governance Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          # Scan for hardcoded color values outside design-system/
+          VIOLATIONS=$(grep -rn \
+            --include="*.tsx" \
+            --include="*.jsx" \
+            --include="*.css" \
+            --include="*.scss" \
+            --include="*.vue" \
+            --include="*.svelte" \
+            -E "(:\s*#[0-9a-fA-F]{3,8}|:\s*rgb\(|:\s*rgba\(|:\s*hsl\(|:\s*hsla\()" \
+            --exclude-dir=design-system \
+            --exclude-dir=node_modules \
+            . 2>/dev/null || true)
+
+          if [ -n "$VIOLATIONS" ]; then
+            echo "### HARD VIOLATIONS — Hardcoded Colors" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "$VIOLATIONS" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Fix**: Replace with design tokens from \`design-system/MASTER.md\`" >> $GITHUB_STEP_SUMMARY
+            echo "COLOR_VIOLATIONS=true" >> $GITHUB_ENV
+          else
+            echo "### Colors: PASS — No hardcoded color values found" >> $GITHUB_STEP_SUMMARY
+            echo "COLOR_VIOLATIONS=false" >> $GITHUB_ENV
+          fi
+
+      - name: Check hardcoded spacing values (WARNING)
+        id: check-spacing
+        run: |
+          # Scan for hardcoded pixel values in CSS/SCSS (warning, not hard fail)
+          SPACING_HITS=$(grep -rn \
+            --include="*.css" \
+            --include="*.scss" \
+            -E ":\s*[0-9]{2,}px" \
+            --exclude-dir=design-system \
+            --exclude-dir=node_modules \
+            . 2>/dev/null || true)
+
+          if [ -n "$SPACING_HITS" ]; then
+            echo "### Spacing: WARNING — Hardcoded pixel values detected" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "$SPACING_HITS" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Recommendation**: Use spacing tokens from \`design-system/MASTER.md\`. This is a warning — PR is not blocked." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### Spacing: PASS — No hardcoded spacing values found" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Check hardcoded font families (HARD VIOLATION)
+        id: check-fonts
+        run: |
+          FONT_VIOLATIONS=$(grep -rn \
+            --include="*.tsx" \
+            --include="*.jsx" \
+            --include="*.css" \
+            --include="*.scss" \
+            -E "font-family:\s*['\"]?[A-Za-z]" \
+            --exclude-dir=design-system \
+            --exclude-dir=node_modules \
+            . 2>/dev/null || true)
+
+          if [ -n "$FONT_VIOLATIONS" ]; then
+            echo "### HARD VIOLATIONS — Hardcoded Font Families" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "$FONT_VIOLATIONS" >> $GITHUB_STEP_SUMMARY
+            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "**Fix**: Replace with font tokens from \`design-system/MASTER.md\`" >> $GITHUB_STEP_SUMMARY
+            echo "FONT_VIOLATIONS=true" >> $GITHUB_ENV
+          else
+            echo "### Fonts: PASS — No hardcoded font families found" >> $GITHUB_STEP_SUMMARY
+            echo "FONT_VIOLATIONS=false" >> $GITHUB_ENV
+          fi
+
+      - name: Fail on hard violations
+        run: |
+          if [ "$COLOR_VIOLATIONS" = "true" ] || [ "$FONT_VIOLATIONS" = "true" ]; then
+            echo ""
+            echo "UI Governance: HARD VIOLATIONS FOUND"
+            echo "This PR cannot be merged until all hardcoded visual values are replaced with design tokens."
+            echo "See design-system/MASTER.md for available tokens."
+            exit 1
+          else
+            echo "UI Governance: PASS"
+          fi

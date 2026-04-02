@@ -1,0 +1,28 @@
+# CODEOWNERS
+# Asigna revisores automáticos por directorio o archivo en GitHub/GitLab.
+# Formato: <patrón glob> <@usuario> o <@org/equipo>
+# Más info: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# [COMPLETAR] — Ejemplos:
+
+# Dueño de todo el repo (fallback)
+# * @tu-usuario
+
+# Definiciones de agentes — cualquier cambio requiere revisión del tech lead
+# /.claude/agents/ @tu-usuario
+
+# Documentación del sistema
+# /docs/ @tu-usuario
+
+# Código de aplicación
+# /src/ @tu-equipo
+
+# Configuración del pipeline — cambios críticos
+# /.agentic/ @tu-usuario
+# /CLAUDE.md @tu-usuario
+
+# Design system — requiere revisión del diseñador o tech lead
+# /design-system/ @tu-usuario
+
+# Workflows de CI/CD
+# /.github/workflows/ @tu-usuario

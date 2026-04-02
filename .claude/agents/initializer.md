@@ -159,7 +159,44 @@ WRITE to initializer_report.md:
   - build: <command>
 ```
 
-### Step 5: Write Outputs
+### Step 5: Scaffold design system (conditional)
+```
+READ .agentic/settings.json → check ui_governance.trigger_on_ui_files
+
+IF trigger_on_ui_files = true:
+  CHECK if design-system/MASTER.md exists
+  IF not exists (new project):
+    SCAFFOLD the following files (only if they don't exist):
+    
+    design-system/MASTER.md:
+      <!-- Last-Generated: <ISO-8601> by=initializer run=<run_id> -->
+      # Design System — [PROJECT_NAME]
+      ## Color Tokens (define before implementing any UI)
+      ## Typography
+      ## Spacing Scale
+      ## Component Inventory
+      ## Pattern Promotions
+    
+    design-system/components/README.md:
+      # Component Inventory — [PROJECT_NAME]
+      | Component | Status | Tokens used | Path |
+    
+    design-system/pages/README.md:
+      # Page Patterns — [PROJECT_NAME]
+      | Page | Components | Layout | Notes |
+    
+    (design-system/decisions/ directory already exists via gitkeep)
+    
+    Record decision: design_system_scaffolded = true
+  
+  IF design-system/MASTER.md already exists:
+    Record decision: design_system_scaffolded = false (already exists, skipped)
+
+IF trigger_on_ui_files = false:
+  Skip scaffold. Record decision: design_system_scaffold_skipped = "trigger_on_ui_files=false"
+```
+
+### Step 6: Write Outputs
 ```
 Write initializer_report.md with all resolved values
 Append decisions to decisions.md
@@ -196,6 +233,7 @@ Write metrics with status=ok (or blocked if any hard_blocker)
 - [ ] Project context resolved (type + root) and recorded.
 - [ ] Calibration questions emitted in `calibration_questions.md`.
 - [ ] PRD strategy confirmed and recorded.
+- [ ] Design system scaffold decision recorded (scaffolded | already_exists | skipped).
 - [ ] QA commands detected from stack and written to `initializer_report.md`.
 - [ ] `initializer_report.md` written with all sections populated.
 - [ ] Run state updated with `project_root`, `prd_strategy`.

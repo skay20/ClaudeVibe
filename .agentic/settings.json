@@ -45,7 +45,7 @@
   },
 
   "prd_intake": {
-    "lossless_mode": false,
+    "lossless_mode": true,
     "write_prd_versions": true,
     "_description": "write_prd_versions=true keeps a snapshot of each PRD version in run artifacts"
   },
@@ -64,7 +64,7 @@
 
   "docs": {
     "auto_generate_project_readme": true,
-    "auto_generate_project_runbook": false,
+    "auto_generate_project_runbook": true,
     "project_readme_path": "README.md",
     "project_runbook_path": "docs/RUNBOOK.md"
   },
@@ -107,7 +107,7 @@
 
   "conditional_agents": {
     "design_system_governor": {
-      "trigger_on_ui_files": false,
+      "trigger_on_ui_files": true,
       "ui_file_patterns": ["*.tsx", "*.jsx", "*.css", "*.scss", "*.vue", "*.svelte"],
       "_description": "Set trigger_on_ui_files=true to auto-dispatch design_system_governor when UI files change"
     },

@@ -142,6 +142,37 @@ GATE CHECK:
   IF AgentX → auto-approve, log decision
 ```
 
+### Phase 7.5: Migration Planning (conditional)
+```
+IF tier = strict:
+  READ intent.md → scan for breaking change signals:
+    ("breaking change", "schema migration", "rename", "remove", "deprecate", "v2", "upgrade", "incompatible")
+
+  IF signals found:
+    Dispatch: migration_manager
+    Wait for status=ok or status=blocked in metrics/migration_manager.json
+
+    IF blocked (irreversible change without rollback) → orchestrator BLOCKED
+    IF ok → validate docs/ADR/<NNN>-migration-<slug>.md exists
+
+    GATE CHECK (AgentL/AgentM only):
+      Present migration ADR to user for approval before proceeding to implementation
+  ELSE:
+    Log: "Phase 7.5 skipped — no breaking change signals detected"
+ELSE:
+  Log: "Phase 7.5 skipped — not strict tier"
+```
+
+### Phase 7.6: Governance Pack (conditional)
+```
+IF tier = strict AND project appears new (no existing src/ or app code detected):
+  Dispatch: template_librarian
+  Wait for status=ok or status=partial in metrics/template_librarian.json
+  Log: files_created and files_skipped from template_librarian metrics
+ELSE:
+  Log: "Phase 7.6 skipped — not strict new project"
+```
+
 ### Phase 8: Implementation
 ```
 FOR each approved slice in plan.md:
@@ -193,6 +224,20 @@ Dispatch: docs_writer
   Wait for docs_report.md
 ```
 
+### Phase 11.5: Repo Maintenance
+```
+Dispatch: repo_maintainer
+  Wait for status=ok or status=partial in metrics/repo_maintainer.json
+  
+  repo_maintainer will:
+    - Refresh Last-Generated headers on Managed files touched this run
+    - Update REPO_MANIFEST.md with new/modified files
+    - Append run entry to .agentic/CHANGELOG.md
+
+  IF blocked → log soft_blocker, continue to release
+  (repo_maintainer failure is non-blocking for release)
+```
+
 ### Phase 12: Release
 ```
 IF tier = standard OR strict:
@@ -219,9 +264,15 @@ Write final run state with completed_at and gate_status=approved.
 
 | Tier | When | Required Agents |
 |---|---|---|
-| `lean` | Single-file fix, docs-only, low-risk | initializer, intent_translator, implementer, qa_reviewer, docs_writer |
+| `lean` | Single-file fix, docs-only, low-risk | initializer, intent_translator, implementer, qa_reviewer, docs_writer, repo_maintainer |
 | `standard` | New feature, multi-file change | lean + architect, planner, release_manager |
-| `strict` | Breaking change, new project, security-sensitive | standard + context_curator, stack_advisor, security_reviewer |
+| `strict` | Breaking change, new project, security-sensitive | standard + context_curator, stack_advisor, security_reviewer + conditional: migration_manager, template_librarian |
+
+Conditional agents (dispatched based on PRD signals or settings):
+- `migration_manager` → strict tier + breaking change signals in PRD
+- `template_librarian` → strict tier + new project (no existing app code)
+- `design_system_governor` → `ui_governance.trigger_on_ui_files=true` + UI files in diff
+- `security_reviewer` → strict tier OR security keywords in PRD
 
 Tier determination order:
 1. `settings.flow_control.tier_override` (if set)

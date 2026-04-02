@@ -143,10 +143,53 @@ If PRD doesn't state non-goals → infer likely exclusions, mark as "inferred �
 For each requirement with no clear acceptance criteria → flag as Gap
 ```
 
-### Step 5: Write Outputs
+### Step 5: Lossless Ingest Protocol
+```
+READ .agentic/settings.json → check prd_intake.lossless_mode
+
+IF lossless_mode = true:
+  1. COUNT sections and words in docs/PRD.md source
+     - H2 sections: count lines starting with "## "
+     - Words: approximate word count of PRD body
+
+  2. CREATE source snapshot:
+     WRITE runs/<project_id>/<run_id>/artifacts/prd_source_snapshot.md
+       → exact copy of docs/PRD.md at time of ingest
+
+  3. AUTO-CREATE annexes IF (h2_count > 5 OR word_count > 1500):
+     FOR each H2 section in the PRD:
+       slug = kebab-case of section title
+       WRITE docs/PRD_FEATURES/<slug>.md with section content
+       Mark annex as: <!-- Source: docs/PRD.md#<slug> -->
+
+  4. COMPARE vs canonical PRD previous version (if write_prd_versions=true):
+     - Read prior managed block content (before this update)
+     - Diff new vs prior requirements
+     - Record added, removed, changed requirement keys in prd_delta.md
+
+  5. VERIFY minimum coverage:
+     FOR each H2 section in the PRD source:
+       IF no REQ-NNN maps to this section → record as coverage_gap
+     Coverage % = (sections_with_REQ / total_sections) * 100
+
+  6. WRITE prd_ingest_report.md:
+     - sections_processed: N
+     - words_counted: N
+     - coverage_pct: N%
+     - coverage_gaps: [list of uncovered H2 sections]
+     - annexes_created: [list of docs/PRD_FEATURES/*.md created]
+     - snapshot_path: runs/<project_id>/<run_id>/artifacts/prd_source_snapshot.md
+     - delta_summary: added/removed/changed requirement counts
+
+IF lossless_mode = false:
+  Skip steps 1-6. Write minimal prd_ingest_report.md noting lossless_mode=false.
+```
+
+### Step 6: Write Outputs
 ```
 Write intent.md, update PRD managed block, write calibration_questions.md
 If prd_update: write prd_delta.md
+Write prd_ingest_report.md (always)
 Append decisions, write metrics
 ```
 
@@ -182,5 +225,7 @@ Append decisions, write metrics
 - [ ] Gaps section lists any requirements without measurable criteria.
 - [ ] PRD managed block updated without modifying header/markers.
 - [ ] `calibration_questions.md` emitted with remaining ambiguities.
-- [ ] Decisions recorded: intake_classification, version_action.
+- [ ] `prd_ingest_report.md` written (always — even when lossless_mode=false).
+- [ ] If lossless_mode=true: snapshot written, coverage % computed, annexes created if PRD exceeds thresholds.
+- [ ] Decisions recorded: intake_classification, version_action, lossless_coverage_pct.
 - [ ] Metrics written.
