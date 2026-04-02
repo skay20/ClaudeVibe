@@ -1,0 +1,36 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Editor
+.DS_Store
+.vscode/settings.json
+.idea/
+
+# Logs
+*.log
+logs/
+
+# Test coverage
+coverage/
+.coverage
+htmlcov/
+
+# Run artifacts (comentar esta línea si querés versionar los runs)
+# runs/
+
+# Secrets (nunca en git)
+*.pem
+*.key
+secrets/

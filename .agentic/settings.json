@@ -1,0 +1,119 @@
+{
+  "_comment": "AgenticRepoBuilder settings — edit these values to configure the pipeline behavior",
+
+  "startup": {
+    "single_calibration_message": true,
+    "ask_only_missing": true,
+    "max_initial_questions": 8
+  },
+
+  "automation": {
+    "auto_start_run": false,
+    "run_scripts": false
+  },
+
+  "run_mode": {
+    "preferred": "AgentL",
+    "_options": ["AgentX", "AgentL", "AgentM"],
+    "_description": "AgentX=autonomous, AgentL=guided (default), AgentM=manual with review"
+  },
+
+  "flow_control": {
+    "default_tier": "standard",
+    "_options": ["lean", "standard", "strict"],
+    "tier_override": null,
+    "_tier_override_description": "Set to 'lean', 'standard', or 'strict' to force a specific tier regardless of PRD signals",
+    "tier_triggers": {
+      "strict": ["breaking_change", "new_project", "security_sensitive", "auth", "payments"],
+      "lean": ["docs_only", "single_file_fix", "typo", "config_change"]
+    }
+  },
+
+  "checks": {
+    "_description": "QA commands — set these for your project stack. Leave null to use initializer auto-detection.",
+    "lint_command": null,
+    "test_command": null,
+    "typecheck_command": null,
+    "build_command": null,
+    "preflight_enabled": false,
+    "custom_checks": []
+  },
+
+  "planner": {
+    "max_files_per_slice": 8,
+    "_description": "Maximum files per implementation slice. Slices exceeding this are split automatically."
+  },
+
+  "prd_intake": {
+    "lossless_mode": false,
+    "write_prd_versions": true,
+    "_description": "write_prd_versions=true keeps a snapshot of each PRD version in run artifacts"
+  },
+
+  "ui_governance": {
+    "post_implementation_audit": false,
+    "post_implementation_audit_ui_paths": [
+      "src/components/",
+      "src/ui/",
+      "styles/",
+      "src/theme/",
+      "src/styles/"
+    ],
+    "_description": "Enable to run design_system_governor audit after each implementation slice"
+  },
+
+  "docs": {
+    "auto_generate_project_readme": true,
+    "auto_generate_project_runbook": false,
+    "project_readme_path": "README.md",
+    "project_runbook_path": "docs/RUNBOOK.md"
+  },
+
+  "qa_defaults_by_stack": {
+    "_description": "Auto-detected QA commands by stack. Used when checks section above is null.",
+    "node_ts": {
+      "lint": "npm run lint",
+      "typecheck": "npx tsc --noEmit",
+      "test": "npm test",
+      "build": "npm run build"
+    },
+    "node_js": {
+      "lint": "npm run lint",
+      "test": "npm test",
+      "build": "npm run build"
+    },
+    "python": {
+      "lint": "ruff check .",
+      "typecheck": "mypy .",
+      "test": "pytest",
+      "build": "python -m build"
+    },
+    "go": {
+      "lint": "golangci-lint run",
+      "typecheck": "go vet ./...",
+      "test": "go test ./...",
+      "build": "go build ./..."
+    },
+    "rust": {
+      "lint": "cargo clippy",
+      "typecheck": "cargo check",
+      "test": "cargo test",
+      "build": "cargo build"
+    },
+    "generic": {
+      "test": "echo 'No test command configured — add to .agentic/settings.json'"
+    }
+  },
+
+  "conditional_agents": {
+    "design_system_governor": {
+      "trigger_on_ui_files": false,
+      "ui_file_patterns": ["*.tsx", "*.jsx", "*.css", "*.scss", "*.vue", "*.svelte"],
+      "_description": "Set trigger_on_ui_files=true to auto-dispatch design_system_governor when UI files change"
+    },
+    "security_reviewer": {
+      "trigger_keywords": ["auth", "password", "token", "secret", "api_key", "payment", "stripe", "oauth"],
+      "_description": "security_reviewer auto-triggers in strict tier or when these keywords appear in the PRD"
+    }
+  }
+}
